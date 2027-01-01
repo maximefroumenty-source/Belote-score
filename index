@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f3d2e" />
+  <title>BeloteScore — Compteur de points Belote</title>
+  <style>
+    :root {
+      --felt: #0f3d2e;
+      --felt-2: #15523e;
+      --surface: #f7f5ef;
+      --card: #ffffff;
+      --ink: #14201b;
+      --muted: #5a6b63;
+      --accent: #c89d3c;
+      --accent-ink: #1c1607;
+      --danger: #b83227;
+      --ok: #1b7a4b;
+      --border: rgba(20, 32, 27, 0.12);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+    }
+
+    body.dark {
+      --felt: #091d17;
+      --felt-2: #0f2f25;
+      --surface: #111815;
+      --card: #1a2420;
+      --ink: #eef4f0;
+      --muted: #9eb0a7;
+      --border: rgba(255, 255, 255, 0.12);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, var(--felt-2), var(--felt) 65%);
+      color: var(--ink);
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 24px);
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #f4f7f5;
+      padding: 10px 4px 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.02em;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .team-card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .team-name {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      text-align: center;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .score {
+      font-size: 2.6rem;
+      font-weight: 800;
+      line-height: 1.1;
+      margin: 6px 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input[type="number"], select {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .banner {
+      display: none;
+      background: var(--ok);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>♠ BeloteScore</h1>
+      <div class="toolbar">
+        <button id="themeBtn" type="button">🌙</button>
+        <button id="resetBtn" class="danger" type="button">Réinit.</button>
+      </div>
+    </header>
+
+    <div id="winBanner" class="banner"></div>
+
+    <section class="scoreboard">
+      <div class="team-card">
+        <input id="teamAName" class="team-name" value="Nous" aria-label="Nom équipe 1" />
+        <div id="scoreA" class="score">0</div>
+        <div class="muted">Manches gagnées : <span id="winsA">0</span></div>
+      </div>
+      <div class="team-card">
+        <input id="teamBName" class="team-name" value="Eux" aria-label="Nom équipe 2" />
+        <div id="scoreB" class="score">0</div>
+        <div class="muted">Manches gagnées : <span id="winsB">0</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <div>
+          <label for="taker">Équipe preneuse</label>
+          <select id="taker">
+            <option value="A">Équipe 1 (Nous)</option>
+            <option value="B">Équipe 2 (Eux)</option>
+          </select>
+        </div>
+        <div>
+          <label for="target">Objectif (pts)</label>
+          <select id="target">
+            <option value="500">500</option>
+            <option value="700">700</option>
+            <option value="1000" selected>1000</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="ptsA">Points bruts Équipe 1</label>
+          <input id="ptsA" type="number" inputmode="numeric" min="0" max="252" placeholder="ex. 92" />
+        </div>
+        <div>
+          <label for="ptsB">Points bruts Équipe 2</label>
+          <input id="ptsB" type="number" inputmode="numeric" min="0" max="252" placeholder="auto si vide" />
+        </div>
+      </div>
+
+      <div class="chips">
+        <label class="chip"><input type="checkbox" id="beloteA" /> Belote Éq. 1 (+20)</label>
+        <label class="chip"><input type="checkbox" id="beloteB" /> Belote Éq. 2 (+20)</label>
+        <label class="chip"><input type="checkbox" id="capot" /> Capot (250)</label>
+        <label class="chip"><input type="checkbox" id="litige" /> Litige (report)</label>
+        <label class="chip"><input type="checkbox" id="round10" checked /> Arrondi dizaine</label>
+      </div>
+
+      <div class="actions">
+        <button id="addRoundBtn" class="primary" type="button">Valider la donne</button>
+        <button id="undoBtn" type="button">Annuler</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <strong>Historique des donnes</strong>
+      <div id="history" class="muted">Aucune donne enregistrée.</div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "belotescore_v1";
+    let state = {
+      nameA: "Nous",
+      nameB: "Eux",
+      scoreA: 0,
+      scoreB: 0,
+      winsA: 0,
+      winsB: 0,
+      carry: 0,
+      target: 1000,
+      dark: false,
+      rounds: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function roundTen(n) {
+      return Math.round(n / 10) * 10;
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch (_) {}
+    }
+
+    function render() {
+      document.body.classList.toggle("dark", state.dark);
+      $("teamAName").value = state.nameA;
+      $("teamBName").value = state.nameB;
+      $("taker").options[0].text = `Équipe 1 (${state.nameA})`;
+      $("taker").options[1].text = `Équipe 2 (${state.nameB})`;
+      $("target").value = String(state.target);
+      $("scoreA").textContent = state.scoreA;
+      $("scoreB").textContent = state.scoreB;
+      $("winsA").textContent = state.winsA;
+      $("winsB").textContent = state.winsB;
+
+      const banner = $("winBanner");
+      if (state.scoreA >= state.target || state.scoreB >= state.target) {
+        const winner = state.scoreA >= state.scoreB ? state.nameA : state.nameB;
+        banner.textContent = `Victoire de ${winner} ! (${state.scoreA} – ${state.scoreB})`;
+        banner.style.display = "block";
+      } else {
+        banner.style.display = "none";
+      }
+
+      const hist = $("history");
+      if (!state.rounds.length) {
+        hist.innerHTML = '<div class="muted">Aucune donne enregistrée.</div>';
+      } else {
+        hist.innerHTML = state.rounds.slice().reverse().map((r, idx) => `
+          <div class="history-item">
+            <div>
+              <strong>Donne ${state.rounds.length - idx}</strong>
+              <div class="muted">${r.note}</div>
+            </div>
+            <div><strong>+${r.addA}</strong> / <strong>+${r.addB}</strong></div>
+          </div>
+        `).join("");
+      }
+      save();
+    }
+
+    $("ptsA").addEventListener("input", () => {
+      const v = Number($("ptsA").value);
+      if (!Number.isNaN(v) && v >= 0 && v <= 162 && !$("capot").checked) {
+        $("ptsB").value = 162 - v;
+      }
+    });
+
+    $("addRoundBtn").addEventListener("click", () => {
+      const taker = $("taker").value;
+      const capot = $("capot").checked;
+      const litige = $("litige").checked;
+      const round10 = $("round10").checked;
+      const beloteA = $("beloteA").checked ? 20 : 0;
+      const beloteB = $("beloteB").checked ? 20 : 0;
+
+      let a = Number($("ptsA").value || 0);
+      let b = Number($("ptsB").value || 0);
+
+      let addA = 0, addB = 0, note = "";
+
+      if (capot) {
+        if (taker === "A") { addA = 250 + state.carry; note = "Capot pour " + state.nameA; }
+        else { addB = 250 + state.carry; note = "Capot pour " + state.nameB; }
+        state.carry = 0;
+      } else {
+        if (taker === "A") {
+          if (a < b) {
+            addB = 162 + beloteA + beloteB + state.carry;
+            note = `Chute de ${state.nameA}`;
+            state.carry = 0;
+          } else if (a === b && litige) {
+            state.carry += round10 ? roundTen(a) : a;
+            addB = beloteB;
+            note = `Litige (report ${state.carry} pts)`;
+          } else {
+            addA = (round10 ? roundTen(a) : a) + state.carry;
+            addB = round10 ? roundTen(b) : b;
+            state.carry = 0;
+            note = `Pris par ${state.nameA}`;
+          }
+        } else {
+          if (b < a) {
+            addA = 162 + beloteA + beloteB + state.carry;
+            note = `Chute de ${state.nameB}`;
+            state.carry = 0;
+          } else if (a === b && litige) {
+            state.carry += round10 ? roundTen(b) : b;
+            addA = beloteA;
+            note = `Litige (report ${state.carry} pts)`;
+          } else {
+            addB = (round10 ? roundTen(b) : b) + state.carry;
+            addA = round10 ? roundTen(a) : a;
+            state.carry = 0;
+            note = `Pris par ${state.nameB}`;
+          }
+        }
+        addA += beloteA;
+        addB += beloteB;
+      }
+
+      state.scoreA += addA;
+      state.scoreB += addB;
+      state.rounds.push({ addA, addB, note });
+
+      if (state.scoreA >= state.target && state.scoreA >= state.scoreB) state.winsA += 1;
+      else if (state.scoreB >= state.target && state.scoreB > state.scoreA) state.winsB += 1;
+
+      $("ptsA").value = "";
+      $("ptsB").value = "";
+      $("beloteA").checked = false;
+      $("beloteB").checked = false;
+      $("capot").checked = false;
+      $("litige").checked = false;
+      render();
+    });
+
+    $("undoBtn").addEventListener("click", () => {
+      const last = state.rounds.pop();
+      if (!last) return;
+      state.scoreA = Math.max(0, state.scoreA - last.addA);
+      state.scoreB = Math.max(0, state.scoreB - last.addB);
+      render();
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      if (!confirm("Réinitialiser la partie en cours ?")) return;
+      state.scoreA = 0;
+      state.scoreB = 0;
+      state.carry = 0;
+      state.rounds = [];
+      render();
+    });
+
+    $("themeBtn").addEventListener("click", () => {
+      state.dark = !state.dark;
+      render();
+    });
+
+    $("teamAName").addEventListener("change", (e) => { state.nameA = e.target.value || "Nous"; render(); });
+    $("teamBName").addEventListener("change", (e) => { state.nameB = e.target.value || "Eux"; render(); });
+    $("target").addEventListener("change", (e) => { state.target = Number(e.target.value); render(); });
+
+    load();
+    render();
+  </script>
+</body>
+</html>
